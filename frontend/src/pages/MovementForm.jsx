@@ -5,6 +5,7 @@ import { useInventory } from "../context/InventoryContext";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { Select } from "../components/Select";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ErrorDialog } from "../components/ErrorDialog";
 import { revealFormErrors } from "../utils/revealFormErrors";
 import { StockStatusBadge } from "../components/Badge";
 import { Avatar } from "../components/Avatar";
@@ -122,6 +123,7 @@ export function MovementForm() {
   });
   const [formErrors, setFormErrors] = useState({});
   const [error, setError] = useState(null);
+  const [popup, setPopup] = useState(null);
   const [lastRecorded, setLastRecorded] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -272,7 +274,10 @@ export function MovementForm() {
           : `Only ${units(available, product.unit)} in stock.`;
     }
     if (type === "stock_in") {
+      const supplier = suppliers.find((s) => s.id === formData.supplier_id);
       if (!formData.supplier_id) errors.supplier_id = "Choose the supplier who delivered it.";
+      else if (supplier && supplier.is_active === false)
+        errors.supplier_id = `${supplier.name} is no longer an active supplier. Choose another, or make it active again on the Suppliers page.`;
       if (isNaN(unitCost) || unitCost < 0) errors.unit_cost = "Enter the cost per unit for this delivery.";
 
       if (formData.expiry_date && formData.expiry_date < todayIso) errors.expiry_date = "The expiry date has already passed.";
@@ -287,13 +292,19 @@ export function MovementForm() {
       errors.reason = "Say why the count is being corrected.";
     }
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    return Object.values(errors);
   };
+
+  const failTitle = `Could not record the ${config.label.toLowerCase()}`;
 
   const record = async (another) => {
     setError(null);
-    if (!validate()) {
-      revealFormErrors();
+    const problems = validate();
+    if (problems.length > 0) {
+      setPopup({
+        title: failTitle,
+        message: problems.length === 1 ? problems[0] : `${problems[0]} Please also check the other fields marked in red.`,
+      });
       return;
     }
     setSaving(true);
@@ -338,10 +349,11 @@ export function MovementForm() {
       const field = SERVER_PROBLEMS.find(([text]) => message.includes(text))?.[1];
       if (field) {
         setFormErrors((current) => ({ ...current, [field]: err.message }));
+        setPopup({ title: failTitle, message: err.message });
       } else {
         setError(err.message);
+        revealFormErrors();
       }
-      revealFormErrors();
     } finally {
       setSaving(false);
     }
@@ -370,6 +382,13 @@ export function MovementForm() {
       }
     >
       {error && <ErrorMessage title="Could not record the movement" message={error} />}
+      <ErrorDialog
+        error={popup}
+        onClose={() => {
+          setPopup(null);
+          revealFormErrors();
+        }}
+      />
 
       {type === "stock_in" && (
         <div className="do-hint">

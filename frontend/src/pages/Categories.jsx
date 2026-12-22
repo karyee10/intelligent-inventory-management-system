@@ -10,6 +10,7 @@ import { useInventory } from "../context/InventoryContext";
 import { formatTimestamp, localDay } from "../utils/formatters";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
+import { useSuccessMessage } from "../hooks/useSuccessMessage";
 import { Avatar } from "../components/Avatar";
 import { RowMenu } from "../components/RowMenu";
 import { FilterPanel } from "../components/FilterPanel";
@@ -28,6 +29,7 @@ const SORTS = {
 
 export function Categories() {
   const navigate = useNavigate();
+  const [success, setSuccess] = useSuccessMessage();
   const confirm = useConfirm();
 
   const defaults = { search: "", usage: "", created_from: "", created_to: "" };
@@ -85,6 +87,7 @@ export function Categories() {
 
     try {
       await deleteCategory(id);
+      setSuccess(`Deleted category "${name}".`);
     } catch (err) {
       setError({ title: "Cannot delete this category", message: err.message });
     }
@@ -136,6 +139,7 @@ export function Categories() {
         </div>
       </div>
 
+      {success && <div className="alert-banner-success"><Icon name="checkCircle" /> {success}</div>}
       <ErrorDialog error={error} title="Could not create the file" onClose={() => setError(null)} />
 
       <FilterPanel

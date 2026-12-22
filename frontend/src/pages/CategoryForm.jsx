@@ -68,7 +68,8 @@ export function CategoryForm() {
       } else {
         await addCategory(formData);
       }
-      close();
+      const name = formData.name.trim();
+      navigate("/categories", { state: { success: editing ? `Saved changes to ${name}.` : `Added category ${name}.` } });
     } catch (err) {
       if (err.message.toLowerCase().includes("already exists")) {
         setFormErrors((current) => ({ ...current, name: err.message }));

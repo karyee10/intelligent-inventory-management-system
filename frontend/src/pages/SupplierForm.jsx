@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useInventory } from "../context/InventoryContext";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ErrorDialog } from "../components/ErrorDialog";
 import { revealFormErrors } from "../utils/revealFormErrors";
 import { ImageUpload } from "../components/ImageUpload";
 import { Avatar } from "../components/Avatar";
@@ -70,6 +71,7 @@ export function SupplierForm() {
   const [formData, setFormData] = useState(EMPTY);
   const [formErrors, setFormErrors] = useState({});
   const [error, setError] = useState(null);
+  const [blocked, setBlocked] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -120,6 +122,13 @@ export function SupplierForm() {
       return;
     }
     setError(null);
+    if (editing && editing.is_active !== false && !formData.is_active && supplied.length > 0) {
+      setBlocked({
+        title: "Could not deactivate this supplier",
+        message: `This supplier cannot be deactivated: ${supplied.length} active ${supplied.length === 1 ? "product still uses it. Move it" : "products still use it. Move them"} to another supplier first.`,
+      });
+      return;
+    }
     setSaving(true);
 
     const payload = { ...formData, lead_time_days: lead };
@@ -130,10 +139,22 @@ export function SupplierForm() {
       } else {
         await addSupplier(payload);
       }
-      close();
+      const name = payload.name.trim();
+      const statusChanged = editing && (editing.is_active !== false) !== payload.is_active;
+      navigate("/suppliers", {
+        state: {
+          success: !editing
+            ? `Added supplier ${name}.`
+            : statusChanged
+              ? `${name} is now ${payload.is_active ? "active" : "inactive"}.`
+              : `Saved changes to ${name}.`,
+        },
+      });
     } catch (err) {
       if (err.message.toLowerCase().includes("already exists")) {
         setFormErrors((current) => ({ ...current, name: err.message }));
+      } else if (err.message.includes("cannot be deactivated")) {
+        setBlocked({ title: "Could not deactivate this supplier", message: err.message });
       } else {
         setError(err.message);
       }
@@ -173,6 +194,7 @@ export function SupplierForm() {
       onClose={close}
     >
       {error && <ErrorMessage message={error} />}
+      <ErrorDialog error={blocked} onClose={() => setBlocked(null)} />
 
       <div className="supplier-layout">
         <div className="supplier-main">
@@ -299,7 +321,9 @@ export function SupplierForm() {
                     ? `Offered when receiving stock. ${supplied.length} product${supplied.length === 1 ? " is" : "s are"} bought from them.`
                     : "Offered when receiving stock and emailing for reorders."
                   : supplied.length
-                  ? `Not offered for new deliveries. ${supplied.length} product${supplied.length === 1 ? " still lists" : " still list"} this supplier; past deliveries keep their name.`
+                  ? editing?.is_active !== false
+                    ? `Cannot be made inactive while ${supplied.length} product${supplied.length === 1 ? " uses" : "s use"} this supplier. Move ${supplied.length === 1 ? "it" : "them"} to another supplier first.`
+                    : `Not offered for new deliveries. ${supplied.length} product${supplied.length === 1 ? " still lists" : " still list"} this supplier; make it active again to receive stock from it.`
                   : "Not offered for new deliveries. Past deliveries keep their name."
               }
             >

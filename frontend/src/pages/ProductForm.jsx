@@ -212,7 +212,8 @@ export function ProductForm() {
       } else {
         await addProduct(payload);
       }
-      close();
+      const name = payload.name.trim();
+      navigate("/products", { state: { success: editing ? `Saved changes to ${name}.` : `Added product ${name}.` } });
     } catch (err) {
       if (err.message.toLowerCase().includes("sku")) {
         setFormErrors((current) => ({ ...current, sku: err.message }));

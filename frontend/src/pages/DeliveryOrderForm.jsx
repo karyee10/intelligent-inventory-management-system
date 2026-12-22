@@ -8,6 +8,7 @@ import { useConfirm } from "../components/ConfirmDialog";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { Select } from "../components/Select";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ErrorDialog } from "../components/ErrorDialog";
 import { revealFormErrors } from "../utils/revealFormErrors";
 import { Icon } from "../components/Icon";
 import { formatCurrency } from "../utils/formatters";
@@ -99,6 +100,7 @@ export function DeliveryOrderForm() {
   });
   const [errors, setErrors] = useState({ header: {}, lines: {} });
   const [error, setError] = useState(null);
+  const [popup, setPopup] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const [adding, setAdding] = useState(null);
@@ -271,15 +273,21 @@ export function DeliveryOrderForm() {
     });
 
     setErrors({ header: headerErrors, lines: lineErrors });
-    return { ok: !Object.keys(headerErrors).length && !Object.keys(lineErrors).length, toSave: toCheck };
+    const problems = [
+      ...Object.values(headerErrors),
+      ...(Object.keys(lineErrors).length ? ["Some product lines need fixing."] : []),
+    ];
+    return { ok: problems.length === 0, toSave: toCheck, problems };
   };
 
   const receive = async (event) => {
     event.preventDefault();
     setError(null);
-    const { ok, toSave } = validate();
+    const { ok, toSave, problems } = validate();
     if (!ok) {
-      revealFormErrors();
+      setPopup(
+        problems.length === 1 ? problems[0] : `${problems[0]} Please also check the other fields marked in red.`
+      );
       return;
     }
     setSaving(true);
@@ -310,13 +318,14 @@ export function DeliveryOrderForm() {
     } catch (err) {
       const message = err.message.toLowerCase();
       const field = HEADER_PROBLEMS.find(([text]) => message.includes(text))?.[1];
+      setSaving(false);
       if (field) {
         setErrors((e) => ({ ...e, header: { ...e.header, [field]: err.message } }));
+        setPopup(err.message);
       } else {
         setError(err.message);
+        revealFormErrors();
       }
-      setSaving(false);
-      revealFormErrors();
     }
   };
 
@@ -338,6 +347,14 @@ export function DeliveryOrderForm() {
       onClose={() => navigate("/movements/delivery-orders")}
     >
       {error && <ErrorMessage title="Could not receive the delivery order" message={error} />}
+      <ErrorDialog
+        error={popup}
+        title="Could not receive the delivery order"
+        onClose={() => {
+          setPopup(null);
+          revealFormErrors();
+        }}
+      />
 
       <section
         className={`do-scan is-${scan.status} ${dragging ? "is-dragging" : ""}`.trim()}

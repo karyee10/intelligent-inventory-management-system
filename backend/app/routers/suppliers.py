@@ -103,6 +103,20 @@ async def list_supplier_products(supplier_id: str):
     return await products_view(database, documents)
 
 
+async def _refuse_if_in_use(database, object_id) -> None:
+    """Stop a supplier being made inactive while active products still use it."""
+    in_use = await database.products.count_documents({"supplier_id": object_id, "is_active": True})
+    if in_use:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"This supplier cannot be deactivated: {in_use} active "
+                + ("product still uses it. Move it" if in_use == 1 else "products still use it. Move them")
+                + " to another supplier first."
+            ),
+        )
+
+
 @router.put("/{supplier_id}", response_model=SupplierResponse)
 async def update_supplier(supplier_id: str, payload: SupplierUpdate):
     """Change a supplier."""
@@ -110,6 +124,11 @@ async def update_supplier(supplier_id: str, payload: SupplierUpdate):
     object_id = to_object_id(supplier_id)
 
     changes = payload.model_dump(exclude_unset=True)
+
+    if changes.get("is_active") is False:
+        current = await database.suppliers.find_one({"_id": object_id}, {"is_active": 1})
+        if current is not None and current.get("is_active", True):
+            await _refuse_if_in_use(database, object_id)
 
     if changes.get("name"):
         changes["name"] = changes["name"].strip()
@@ -140,12 +159,7 @@ async def deactivate_supplier(supplier_id: str):
     database = get_database()
     object_id = to_object_id(supplier_id)
 
-    in_use = await database.products.count_documents({"supplier_id": object_id, "is_active": True})
-    if in_use:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"This supplier cannot be deactivated: {in_use} active product{'s' if in_use != 1 else ''} still use it. Move them to another supplier first.",
-        )
+    await _refuse_if_in_use(database, object_id)
 
     result = await database.suppliers.update_one(
         {"_id": object_id}, {"$set": {"is_active": False, "updated_at": now_utc()}}

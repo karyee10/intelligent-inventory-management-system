@@ -11,6 +11,7 @@ import { ExportMenu } from "../components/ExportMenu";
 import { suppliersExport, scopeNote } from "../utils/exportSpecs";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
+import { useSuccessMessage } from "../hooks/useSuccessMessage";
 import { Avatar } from "../components/Avatar";
 import { RowMenu } from "../components/RowMenu";
 import { SelectCheckbox } from "../components/SelectCheckbox";
@@ -28,6 +29,7 @@ const SORTS = {
 
 export function Suppliers() {
   const navigate = useNavigate();
+  const [success, setSuccess] = useSuccessMessage();
   const confirm = useConfirm();
   const { suppliers, products, deleteSupplier } = useInventory();
 
@@ -101,6 +103,7 @@ export function Suppliers() {
 
     try {
       await deleteSupplier(id);
+      setSuccess(`${name} is now inactive.`);
     } catch (err) {
       setError({ title: "Could not deactivate this supplier", message: err.message });
     }
@@ -122,6 +125,7 @@ export function Suppliers() {
         </div>
       </div>
 
+      {success && <div className="alert-banner-success"><Icon name="checkCircle" /> {success}</div>}
       <ErrorDialog error={error} title="Could not create the file" onClose={() => setError(null)} />
 
       <FilterPanel

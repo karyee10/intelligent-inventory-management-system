@@ -15,6 +15,7 @@ import { productsExport, scopeNote } from "../utils/exportSpecs";
 import { StockStatusBadge } from "../components/Badge";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
+import { useSuccessMessage } from "../hooks/useSuccessMessage";
 import { Avatar } from "../components/Avatar";
 import { RowMenu } from "../components/RowMenu";
 import { SelectCheckbox } from "../components/SelectCheckbox";
@@ -34,6 +35,7 @@ const SORTS = {
 
 export function Products() {
   const navigate = useNavigate();
+  const [success, setSuccess] = useSuccessMessage();
   const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const { products, categories, suppliers, deleteProduct } = useInventory();
@@ -134,6 +136,7 @@ export function Products() {
 
     try {
       await deleteProduct(id);
+      setSuccess(`Deleted product "${name}".`);
     } catch (err) {
       setError({ title: "Could not delete this product", message: err.message });
     }
@@ -166,6 +169,7 @@ export function Products() {
         </div>
       </div>
 
+      {success && <div className="alert-banner-success"><Icon name="checkCircle" /> {success}</div>}
       <ErrorDialog error={error} title="Could not create the file" onClose={() => setError(null)} />
 
       <FilterPanel
