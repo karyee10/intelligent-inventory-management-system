@@ -232,7 +232,9 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="select-value">{selected ? selected.label : placeholder}</span>
+        <span className="select-value" title={selected ? selected.label : undefined}>
+          {selected ? selected.label : placeholder}
+        </span>
         <Icon name="chevronDown" size={15} className="select-chevron" />
       </button>
 
