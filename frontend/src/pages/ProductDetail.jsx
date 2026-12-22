@@ -341,9 +341,11 @@ export function ProductDetail() {
             const look = ALERT_TYPES[alert.alert_type] || { label: "Alert", icon: "warning", tone: "amber" };
 
             const current =
-              alert.alert_type === "low_stock" || alert.alert_type === "overstock"
-                ? { ...alert, quantity: product.quantity }
-                : alert;
+              alert.alert_type === "low_stock"
+                ? { ...alert, quantity: Math.max(product.quantity - (product.expired_quantity || 0), 0) }
+                : alert.alert_type === "overstock"
+                  ? { ...alert, quantity: product.quantity }
+                  : alert;
             return (
               <Link key={alert.id} to="/alerts" className={`product-alert tone-${look.tone}`}>
                 <Icon name={look.icon} size={16} />

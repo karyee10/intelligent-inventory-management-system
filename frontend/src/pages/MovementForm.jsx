@@ -77,10 +77,10 @@ function saleBatchLabel(batch, unit) {
   return `${when} · ${units(batch.quantity, unit)} left`;
 }
 
-function statusFor(quantity, product) {
+function statusFor(quantity, sellable, product) {
   if (!product) return null;
-  if (quantity <= 0) return "out";
-  if (quantity <= product.min_stock_level) return "low";
+  if (sellable <= 0) return "out";
+  if (sellable <= product.min_stock_level) return "low";
   if (product.max_stock_level > 0 && quantity > product.max_stock_level) return "over";
   return "normal";
 }
@@ -171,7 +171,6 @@ export function MovementForm() {
     : qty;
   const current = product?.quantity ?? 0;
   const after = current + signed;
-  const afterStatus = statusFor(after, product);
   const unitCost = parseFloat(formData.unit_cost);
   const todayIso = new Date().toLocaleDateString("en-CA");
 
@@ -205,7 +204,24 @@ export function MovementForm() {
     }
   }
 
+  const expiredTaken = drawnFrom.reduce((sum, b) => sum + (b.is_expired ? b.used : 0), 0);
+  const expiredAdded = signed > 0 && chosenBatch?.is_expired ? signed : 0;
+  const expiredAfter = Math.max(expiredQty - expiredTaken + expiredAdded, 0);
+  const sellableNow = current - expiredQty;
+  const sellableAfter = after - expiredAfter;
+  const afterStatus = statusFor(after, sellableAfter, product);
+
   const notes = [];
+  if (product && type === "adjustment" && expiredQty > 0) {
+    if (expiredTaken >= expiredQty) {
+      notes.push({ tone: "good", text: `This disposes of all ${units(expiredQty, product.unit)} of expired stock.` });
+    } else {
+      notes.push({
+        tone: "warning",
+        text: `${units(expiredQty, product.unit)} ${expiredQty === 1 ? "has" : "have"} expired and cannot be sold, so only ${units(Math.max(sellableNow, 0), product.unit)} can be sold now. To dispose of them, choose Decrease and enter ${expiredQty}.`,
+      });
+    }
+  }
   if (product && hasQty) {
     if (insufficient) {
       notes.push({
@@ -216,11 +232,13 @@ export function MovementForm() {
       });
     } else if (after === 0) {
       notes.push({ tone: "error", text: "This leaves the product out of stock." });
-    } else if (after <= product.min_stock_level && current > product.min_stock_level) {
+    } else if (sellableAfter <= 0 && sellableNow > 0) {
+      notes.push({ tone: "error", text: "This leaves nothing that can be sold. The rest has expired." });
+    } else if (sellableAfter <= product.min_stock_level && sellableNow > product.min_stock_level) {
       notes.push({ tone: "warning", text: `Stock falls to its minimum of ${product.min_stock_level} or below.` });
     } else if (product.max_stock_level > 0 && after > product.max_stock_level && current <= product.max_stock_level) {
       notes.push({ tone: "info", text: `Stock rises above its maximum of ${product.max_stock_level}.` });
-    } else if (current <= product.min_stock_level && after > product.min_stock_level) {
+    } else if (sellableNow <= product.min_stock_level && sellableAfter > product.min_stock_level) {
       notes.push({ tone: "good", text: "This brings the product back above its minimum." });
     }
   }
