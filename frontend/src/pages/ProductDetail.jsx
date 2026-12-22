@@ -8,7 +8,7 @@ import { StockStatusBadge } from "../components/Badge";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
 import { SupplierEmailLink } from "../components/SupplierEmailLink";
-import { ALERT_TYPES, alertDetail } from "../utils/alerts";
+import { alertDetail, alertLook } from "../utils/alerts";
 import { formatCurrency, formatDateOnly, formatTimeAgo, formatTimestamp } from "../utils/formatters";
 import { usePredictions } from "../hooks/usePredictions";
 import { PREDICTION_LOOK, TREND_LOOK, inDays, perDay, shortDate, units } from "../utils/prediction";
@@ -338,14 +338,13 @@ export function ProductDetail() {
       {openAlerts.length > 0 && (
         <div className="product-alerts">
           {openAlerts.map((alert) => {
-            const look = ALERT_TYPES[alert.alert_type] || { label: "Alert", icon: "warning", tone: "amber" };
-
             const current =
               alert.alert_type === "low_stock"
                 ? { ...alert, quantity: Math.max(product.quantity - (product.expired_quantity || 0), 0) }
                 : alert.alert_type === "overstock"
                   ? { ...alert, quantity: product.quantity }
                   : alert;
+            const look = alertLook(current);
             return (
               <Link key={alert.id} to="/alerts" className={`product-alert tone-${look.tone}`}>
                 <Icon name={look.icon} size={16} />

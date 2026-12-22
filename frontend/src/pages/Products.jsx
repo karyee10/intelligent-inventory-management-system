@@ -200,7 +200,7 @@ export function Products() {
             type: "select",
             options: [
               { value: "", label: "All Suppliers" },
-              ...suppliers.map((sup) => ({ value: sup.id, label: sup.name }))
+              ...suppliers.map((sup) => ({ value: sup.id, label: sup.is_active === false ? `${sup.name} (inactive)` : sup.name }))
             ]
           },
           {

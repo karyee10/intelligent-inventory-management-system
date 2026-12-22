@@ -9,7 +9,7 @@ import { ErrorDialog } from "../components/ErrorDialog";
 import { StockStatusBadge } from "../components/Badge";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icon";
-import { ALERT_TYPES, MOVEMENT_FOR_ALERT, SEVERITY_LABEL, alertDetail } from "../utils/alerts";
+import { MOVEMENT_FOR_ALERT, SEVERITY_LABEL, alertDetail, alertLook } from "../utils/alerts";
 import { formatDateOnly, formatTimeAgo, formatTimestamp } from "../utils/formatters";
 import { units } from "../utils/prediction";
 
@@ -99,7 +99,7 @@ export function AlertDetail() {
     );
   }
 
-  const type = ALERT_TYPES[alert.alert_type] || { label: alert.alert_type, icon: "bell" };
+  const type = alertLook(alert);
   const open = alert.status !== "resolved";
   const statusLabel =
     alert.status === "active" ? SEVERITY_LABEL[alert.severity] : alert.status === "resolved" ? "Resolved" : "Acknowledged";

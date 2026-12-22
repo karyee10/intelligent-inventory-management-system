@@ -5,6 +5,24 @@ export const ALERT_TYPES = {
   expired:       { label: "Expired",       icon: "clock",    tone: "red" },
 };
 
+export const OUT_OF_STOCK = { label: "Out of Stock", icon: "warning", tone: "red" };
+
+export const ALERT_KINDS = {
+  low_stock: ALERT_TYPES.low_stock,
+  out_of_stock: OUT_OF_STOCK,
+  overstock: ALERT_TYPES.overstock,
+  expiring_soon: ALERT_TYPES.expiring_soon,
+  expired: ALERT_TYPES.expired,
+};
+
+export function alertKind(alert) {
+  return alert.alert_type === "low_stock" && alert.quantity === 0 ? "out_of_stock" : alert.alert_type;
+}
+
+export function alertLook(alert) {
+  return ALERT_KINDS[alertKind(alert)] || { label: alert.alert_type, icon: "bell", tone: "amber" };
+}
+
 export const MOVEMENT_FOR_ALERT = {
   low_stock: "stock_in",
   overstock: "stock_out",
@@ -28,9 +46,7 @@ export const SEVERITY_LABEL = {
 export function alertDetail(alert) {
   switch (alert.alert_type) {
     case "low_stock":
-      return alert.quantity === 0
-        ? "Out of stock"
-        : `${alert.quantity} left, minimum ${alert.threshold}`;
+      return `${alert.quantity} left, minimum ${alert.threshold}`;
     case "overstock":
       return `${alert.quantity} held, maximum ${alert.threshold}`;
     case "expiring_soon":

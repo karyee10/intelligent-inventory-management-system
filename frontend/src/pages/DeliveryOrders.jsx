@@ -272,7 +272,7 @@ export function DeliveryOrders() {
             name: "supplier_id",
             label: "Supplier",
             type: "select",
-            options: [{ value: "", label: "All Suppliers" }, ...suppliers.map((s) => ({ value: s.id, label: s.name }))],
+            options: [{ value: "", label: "All Suppliers" }, ...suppliers.map((s) => ({ value: s.id, label: s.is_active === false ? `${s.name} (inactive)` : s.name }))],
           },
           { name: "date_from", label: "Delivered From", type: "date" },
           { name: "date_to", label: "Delivered To", type: "date" },

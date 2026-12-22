@@ -16,12 +16,12 @@ import { SelectCheckbox } from "../components/SelectCheckbox";
 import { Icon } from "../components/Icon";
 import { ExportMenu } from "../components/ExportMenu";
 import { alertsExport, scopeNote } from "../utils/exportSpecs";
-import { ALERT_TYPES as TYPES, SEVERITY_LABEL, alertDetail, latestEvent } from "../utils/alerts";
+import { ALERT_KINDS as TYPES, SEVERITY_LABEL, alertDetail, alertKind, alertLook, latestEvent } from "../utils/alerts";
 
 const DETAIL_GROUP = { expired: 0, low_stock: 1, expiring_soon: 2, overstock: 3 };
 
 const SORTS = {
-  type: (a) => TYPES[a.alert_type]?.label || a.alert_type,
+  type: (a) => alertLook(a).label,
   product: (a) => a.product_name,
   status: (a) => (a.status === "active" ? 0 : 10) + (a.severity_rank ?? 9),
   detail: (a) => {
@@ -81,7 +81,7 @@ export function Alerts() {
       total: open.length,
       critical: open.filter((a) => a.severity === "critical").length,
       byType: Object.fromEntries(
-        Object.keys(TYPES).map((type) => [type, open.filter((a) => a.alert_type === type).length])
+        Object.keys(TYPES).map((type) => [type, open.filter((a) => alertKind(a) === type).length])
       ),
     };
   }, [alerts]);
@@ -91,7 +91,7 @@ export function Alerts() {
       alerts
         .filter((a) => {
           if (applied.status && applied.status !== "all" && a.status !== applied.status) return false;
-          if (applied.alert_type && a.alert_type !== applied.alert_type) return false;
+          if (applied.alert_type && alertKind(a) !== applied.alert_type) return false;
           if (applied.severity && a.severity !== applied.severity) return false;
           return true;
         })
@@ -216,9 +216,7 @@ export function Alerts() {
             type: "select",
             options: [
               { value: "", label: "All Severities" },
-              { value: "critical", label: "Critical" },
-              { value: "warning", label: "Warning" },
-              { value: "info", label: "Info" },
+              ...Object.entries(SEVERITY_LABEL).map(([value, label]) => ({ value, label })),
             ],
           },
         ]}
@@ -300,7 +298,7 @@ export function Alerts() {
                 </thead>
                 <tbody>
                   {paged.pageItems.map((alert) => {
-                    const config = TYPES[alert.alert_type] || { label: alert.alert_type };
+                    const config = alertLook(alert);
                     const open = alert.status === "active";
 
                     const faded = !open && applied.status !== "acknowledged" && applied.status !== "resolved";

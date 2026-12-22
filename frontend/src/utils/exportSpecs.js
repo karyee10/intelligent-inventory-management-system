@@ -1,4 +1,4 @@
-import { ALERT_TYPES, SEVERITY_LABEL, alertDetail, latestEvent } from "./alerts";
+import { SEVERITY_LABEL, alertDetail, alertLook, latestEvent } from "./alerts";
 import { predictionCell } from "./prediction";
 
 const STOCK_STATUS = { out: "Out of Stock", low: "Low Stock", normal: "Normal", over: "Overstock" };
@@ -125,7 +125,7 @@ export function alertsExport(rows, { scope } = {}) {
     rows,
 
     columns: [
-      { header: "Alert Type", type: "text", value: (a) => ALERT_TYPES[a.alert_type]?.label || humanise(a.alert_type) },
+      { header: "Alert Type", type: "text", value: (a) => alertLook(a).label || humanise(a.alert_type) },
       { header: "Product", type: "text", value: (a) => a.product_name },
       { header: "SKU", type: "text", value: (a) => a.product_sku },
       {
