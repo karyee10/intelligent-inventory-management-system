@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useInventory } from "../context/InventoryContext";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { revealFormErrors } from "../utils/revealFormErrors";
@@ -51,6 +52,9 @@ export function CategoryForm() {
     return Object.keys(errors).length === 0;
   };
 
+  const baseline = editing ? { name: editing.name, description: editing.description || "" } : { name: "", description: "" };
+  const allowLeave = useLeaveGuard(JSON.stringify(formData) !== JSON.stringify(baseline));
+
   const close = () => navigate("/categories");
 
   const handleSubmit = async (event) => {
@@ -69,6 +73,7 @@ export function CategoryForm() {
         await addCategory(formData);
       }
       const name = formData.name.trim();
+      allowLeave();
       navigate("/categories", { state: { success: editing ? `Saved changes to ${name}.` : `Added category ${name}.` } });
     } catch (err) {
       if (err.message.toLowerCase().includes("already exists")) {

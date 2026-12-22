@@ -5,6 +5,7 @@ import { api } from "../api/client";
 
 import { useInventory } from "../context/InventoryContext";
 import { useConfirm } from "../components/ConfirmDialog";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { Select } from "../components/Select";
 import { ErrorMessage } from "../components/ErrorMessage";
@@ -130,6 +131,14 @@ export function DeliveryOrderForm() {
     if (handedOver) navigate(location.pathname, { replace: true, state: null });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [dragging, setDragging] = useState(false);
+  const allowLeave = useLeaveGuard(
+    Boolean(
+      scan.status === "done" ||
+        (header.do_number.trim() && header.do_number.trim() !== nextNumber) ||
+        header.note.trim() ||
+        lines.some((line) => line.product_id || line.quantity !== "" || line.unit_cost !== "")
+    )
+  );
   const fileInput = useRef(null);
 
   const productById = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
@@ -306,6 +315,7 @@ export function DeliveryOrderForm() {
           expiry_date: asDate(line.expiry_date),
         })),
       });
+      allowLeave();
       navigate(`/movements/delivery-orders/${order.id}`, {
         replace: true,
         state: {

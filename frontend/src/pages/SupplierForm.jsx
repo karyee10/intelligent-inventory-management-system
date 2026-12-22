@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useInventory } from "../context/InventoryContext";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { ErrorDialog } from "../components/ErrorDialog";
@@ -108,10 +109,11 @@ export function SupplierForm() {
     return Object.keys(errors).length === 0;
   };
 
+  const allowLeave = useLeaveGuard(dirty);
+
   const close = () => navigate("/suppliers");
 
   const openProduct = (productId) => {
-    if (dirty && !window.confirm("You have unsaved changes to this supplier. Leave without saving them?")) return;
     navigate(`/products/${productId}`);
   };
 
@@ -141,6 +143,7 @@ export function SupplierForm() {
       }
       const name = payload.name.trim();
       const statusChanged = editing && (editing.is_active !== false) !== payload.is_active;
+      allowLeave();
       navigate("/suppliers", {
         state: {
           success: !editing

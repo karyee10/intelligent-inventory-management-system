@@ -36,9 +36,11 @@ export function FormPage({ breadcrumb, title, subtitle, onSave, onClose, saving,
             </button>
           )}
 
-          <button type="button" className="btn btn-cancel" onClick={onClose}>
-            <Icon name="close" /> Close
-          </button>
+          {onClose && (
+            <button type="button" className="btn btn-cancel" onClick={onClose}>
+              <Icon name="close" /> Close
+            </button>
+          )}
         </div>
       </div>
 

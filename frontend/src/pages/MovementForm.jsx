@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useInventory } from "../context/InventoryContext";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { Select } from "../components/Select";
 import { ErrorMessage } from "../components/ErrorMessage";
@@ -126,6 +127,9 @@ export function MovementForm() {
   const [popup, setPopup] = useState(null);
   const [lastRecorded, setLastRecorded] = useState(null);
   const [saving, setSaving] = useState(false);
+  const allowLeave = useLeaveGuard(
+    Boolean(formData.quantity !== "" || formData.note.trim() || formData.manufacturing_date || formData.expiry_date)
+  );
 
   const product = useMemo(
     () => products.find((p) => p.id === formData.product_id) || null,
@@ -342,6 +346,7 @@ export function MovementForm() {
         }));
         setFormErrors({});
       } else {
+        allowLeave();
         navigate("/movements", { state: { success: `Recorded ${config.label.toLowerCase()}: ${summary}` } });
       }
     } catch (err) {

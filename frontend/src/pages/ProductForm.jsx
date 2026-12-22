@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useInventory } from "../context/InventoryContext";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { revealFormErrors } from "../utils/revealFormErrors";
@@ -37,6 +38,25 @@ const LINKED_ERRORS = {
   expiry_date: ["manufacturing_date"],
   quantity: ["manufacturing_date"]
 };
+
+function fromProduct(product) {
+  return {
+    sku: product.sku,
+    name: product.name,
+    description: product.description || "",
+    category_id: product.category_id,
+    supplier_id: product.supplier_id,
+    unit: product.unit,
+    unit_cost: String(product.unit_cost),
+    unit_price: String(product.unit_price),
+    quantity: product.quantity,
+    min_stock_level: product.min_stock_level,
+    max_stock_level: product.max_stock_level,
+    location: product.location || "",
+    expiry_date: product.expiry_date ? product.expiry_date.slice(0, 10) : "",
+    image_url: product.image_url || null
+  };
+}
 
 export function ProductForm() {
   const { id } = useParams();
@@ -112,28 +132,16 @@ export function ProductForm() {
   useEffect(() => {
     if (id) {
       if (!editing) return;
-      setFormData({
-        sku: editing.sku,
-        name: editing.name,
-        description: editing.description || "",
-        category_id: editing.category_id,
-        supplier_id: editing.supplier_id,
-        unit: editing.unit,
-        unit_cost: String(editing.unit_cost),
-        unit_price: String(editing.unit_price),
-        quantity: editing.quantity,
-        min_stock_level: editing.min_stock_level,
-        max_stock_level: editing.max_stock_level,
-        location: editing.location || "",
-        expiry_date: editing.expiry_date ? editing.expiry_date.slice(0, 10) : "",
-        image_url: editing.image_url || null
-      });
+      setFormData(fromProduct(editing));
     } else {
       setFormData({
         ...EMPTY
       });
     }
   }, [id, editing]);
+
+  const baseline = id ? (editing ? fromProduct(editing) : null) : EMPTY;
+  const allowLeave = useLeaveGuard(Boolean(baseline) && JSON.stringify(formData) !== JSON.stringify(baseline));
 
   const change = (field, value) => {
     setFormData((c) => ({ ...c, [field]: value }));
@@ -213,6 +221,7 @@ export function ProductForm() {
         await addProduct(payload);
       }
       const name = payload.name.trim();
+      allowLeave();
       navigate("/products", { state: { success: editing ? `Saved changes to ${name}.` : `Added product ${name}.` } });
     } catch (err) {
       if (err.message.toLowerCase().includes("sku")) {

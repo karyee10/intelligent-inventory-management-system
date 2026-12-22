@@ -60,7 +60,7 @@ export function ConfirmProvider({ children }) {
               onMouseDown={(event) => event.stopPropagation()}
             >
               <div className={`confirm-icon ${request.danger ? "is-danger" : ""}`.trim()}>
-                <Icon name={request.danger ? "trash" : "warning"} size={20} />
+                <Icon name={request.icon || (request.danger ? "trash" : "warning")} size={20} />
               </div>
 
               <h2 id="confirm-title" className="confirm-title">

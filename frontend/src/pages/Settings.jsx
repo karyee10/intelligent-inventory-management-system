@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { useInventory } from "../context/InventoryContext";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { revealFormErrors } from "../utils/revealFormErrors";
 import { FormPage, FormSection, FormField } from "../components/FormPage";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { Icon } from "../components/Icon";
 import { PasswordSettings } from "../components/PasswordSettings";
 import { initialsOf } from "../utils/formatters";
@@ -16,7 +16,6 @@ const SHOP_FIELDS = ["name", "registration_number", "address", "phone", "email"]
 const shopForm = (shop) => Object.fromEntries(SHOP_FIELDS.map((field) => [field, shop?.[field] || ""]));
 
 export function Settings() {
-  const navigate = useNavigate();
   const { user, updateProfile } = useAuth();
   const { shop, updateShop } = useInventory();
 
@@ -26,6 +25,11 @@ export function Settings() {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  const shopChanged = SHOP_FIELDS.some((field) => details[field].trim() !== (shop?.[field] || ""));
+  const profileChanged =
+    profile.full_name.trim() !== (user.full_name || "") || profile.email.trim().toLowerCase() !== (user.email || "");
+  useLeaveGuard(shopChanged || profileChanged);
 
   useEffect(() => {
     if (!saved) return undefined;
@@ -69,9 +73,8 @@ export function Settings() {
 
     setSaving(true);
     try {
-      const changed = !shopBlank && SHOP_FIELDS.some((field) => details[field].trim() !== (shop?.[field] || ""));
-      if (changed) setDetails(shopForm(await updateShop(details)));
-      if (profile.full_name.trim() !== user.full_name || profile.email.trim().toLowerCase() !== user.email) {
+      if (!shopBlank && shopChanged) setDetails(shopForm(await updateShop(details)));
+      if (profileChanged) {
         const account = await updateProfile({ full_name: profile.full_name.trim(), email: profile.email.trim() });
         setProfile({ full_name: account.full_name, email: account.email });
       }
@@ -92,7 +95,6 @@ export function Settings() {
       subtitle="Your shop's details, and your own account"
       onSave={save}
       saving={saving}
-      onClose={() => navigate("/")}
     >
       {error && <ErrorMessage message={error} />}
       {saved && (
